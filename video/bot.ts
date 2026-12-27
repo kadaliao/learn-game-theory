@@ -7,7 +7,7 @@ const one = async (id: string) => {
   const p = await c.newPage(), errs: string[] = []
   p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)) }); p.on('pageerror', e => errs.push('PAGE ' + String(e).slice(0, 300)))
   await p.addInitScript(f => { const st = window.setTimeout.bind(window); (window as any).__st = st; (window as any).setTimeout = (h: any, ms = 0, ...a: any[]) => st(h, ms > 30 ? ms / f : ms, ...a) }, FAST)
-  await p.goto(`http://localhost:5188/#${id}-play`, { waitUntil: 'domcontentloaded' })
+  await p.goto(`${process.env.BASE ?? 'http://localhost:5188/'}#${id}-play`, { waitUntil: 'domcontentloaded' })
   await p.waitForSelector('.house .box canvas', { timeout: 25000 })
   const t0 = Date.now(); let shots = 0, acts = 0, seen = new Set<string>(), res: any = null
   while (Date.now() - t0 < LIMIT) {

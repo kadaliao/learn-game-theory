@@ -38,7 +38,7 @@ pnpm build      # 产物在 dist/，任何静态服务器都能放
 
 ## 自查
 
-先 `pnpm dev`，再跑：
+先 `pnpm dev`，再跑下面这些。要查线上，在前面加 `BASE=https://kadaliao.github.io/learn-game-theory/`。
 
 - `node video/bot.ts d pd nash …` 自动打完对局（`m` 是手机尺寸）
 - `node video/e2e.ts labs|quiz|drill|player` 走查实验、考题、练功房、播放器
