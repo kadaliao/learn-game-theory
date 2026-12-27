@@ -1,0 +1,6 @@
+node_modules
+dist
+video/cache
+# 视频放在 Releases（标签 films），见 README
+public/videos/*.mp4
+.DS_Store
