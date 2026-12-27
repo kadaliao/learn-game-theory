@@ -26,22 +26,25 @@ export interface Save {
   moves: Record<Trait, [number, number]>
   badges: Record<string, number>
   cards: Record<string, { box: number; due: number }>
+  /** 视频看到第几秒，看完就清掉 */
+  at: Record<string, number>
   drill: Record<string, number>
   mute: boolean
   music: boolean
   met: boolean
 }
 const KEY = 'duiying.v1'
-const blank = (): Save => ({ v: 1, fire: 0, steps: {}, best: {}, days: [], moves: { coop: [0, 0], trust: [0, 0], dare: [0, 0], bluff: [0, 0], grit: [0, 0], sight: [0, 0] }, badges: {}, cards: {}, drill: {}, mute: false, music: false, met: false })
+const blank = (): Save => ({ v: 1, fire: 0, steps: {}, best: {}, days: [], moves: { coop: [0, 0], trust: [0, 0], dare: [0, 0], bluff: [0, 0], grit: [0, 0], sight: [0, 0] }, badges: {}, cards: {}, at: {}, drill: {}, mute: false, music: false, met: false })
 
 const merge = (s: Partial<Save>): Save => { const b = blank(); return { ...b, ...s, moves: { ...b.moves, ...(s.moves ?? {}) } } }
-let save: Save = load()
-function load(): Save {
-  try { const s = localStorage.getItem(KEY); if (s) return merge(JSON.parse(s)) } catch { /* 存不了也能玩 */ }
-  return blank()
-}
+let raw: string | null = null, stuck = false // raw：上次读到或写下的原文；stuck：这个浏览器不让存
+const read = (): Save | null => { try { const t = localStorage.getItem(KEY); if (!t || t === raw) return null; const s = merge(JSON.parse(t)); raw = t; return s } catch { return null } }
+let save: Save = read() ?? blank()
 const subs = new Set<() => void>()
-const put = (n: Save) => { save = n; try { localStorage.setItem(KEY, JSON.stringify(n)) } catch { /* 同上 */ } subs.forEach(f => f()) }
+const put = (n: Save) => { save = n; try { const t = JSON.stringify(n); localStorage.setItem(KEY, t); raw = t; stuck = false } catch { stuck = true /* 存不了也能玩 */ } subs.forEach(f => f()) }
+/** 别的标签页可能刚存过。改之前先取最新的，免得拿旧的盖掉新的 */
+const fresh = () => { const s = stuck ? null : read(); if (s) { save = { ...s, music: save.music }; subs.forEach(f => f()) } } // 配乐各页归各页
+if (typeof window !== 'undefined') { addEventListener('storage', e => { if (e.key === KEY) fresh() }); addEventListener('pageshow', fresh); document.addEventListener('visibilitychange', () => { if (!document.hidden) fresh() }) }
 export const useSave = () => useSyncExternalStore(f => (subs.add(f), () => subs.delete(f)), () => save)
 export const getSave = () => save
 
@@ -70,6 +73,7 @@ const touch = (s: Save): Save => { const d = today(); return s.days.includes(d) 
 
 export function gain(n: number, why: string) {
   if (n <= 0) return
+  fresh()
   const a = rankOf(save.fire)
   put(touch({ ...save, fire: save.fire + n }))
   toast({ kind: 'fire', title: `火候 +${n}`, sub: why })
@@ -79,6 +83,7 @@ export function gain(n: number, why: string) {
 }
 export const doneSteps = (s: Save, id: string) => STEPS.filter(x => s.steps[id]?.[x.id]).length
 export function finish(id: string, step: Step, title: string) {
+  fresh()
   if (save.steps[id]?.[step]) { put(touch(save)); return false }
   put(touch({ ...save, steps: { ...save.steps, [id]: { ...save.steps[id], [step]: Date.now() } } }))
   const st = STEPS.find(s => s.id === step)!
@@ -87,9 +92,10 @@ export function finish(id: string, step: Step, title: string) {
   gain(st.fire, st.name)
   return true
 }
-export const setBest = (id: string, v: number) => { if (v > (save.best[id] ?? -1)) put({ ...save, best: { ...save.best, [id]: v } }) }
+export const setBest = (id: string, v: number) => { fresh(); if (v > (save.best[id] ?? -1)) put({ ...save, best: { ...save.best, [id]: v } }) }
 /** 记一笔棋风：v 在 0..1 */
 export function note(t: Trait, v: number, w = 1) {
+  fresh()
   const [n, s] = save.moves[t]
   // 旧选择慢慢淡出，脸谱跟着人变
   const k = n > 60 ? 60 / n : 1
@@ -97,9 +103,15 @@ export function note(t: Trait, v: number, w = 1) {
 }
 export const traitOf = (s: Save, t: Trait) => { const [n, x] = s.moves[t]; return (x + 1.5) / (n + 3) }
 export const traitN = (s: Save) => Math.round(TRAITS.reduce((a, t) => a + s.moves[t.id][0], 0))
-export const patch = (p: Partial<Save>) => put({ ...save, ...p })
+export const patch = (p: Partial<Save>) => { fresh(); put({ ...save, ...p }) }
+export function markAt(id: string, t: number) {
+  fresh()
+  if ((save.at[id] ?? 0) === t) return
+  const { [id]: _, ...at } = save.at
+  put({ ...save, at: t ? { ...at, [id]: t } : at })
+}
 export const reset = () => put(blank())
-export const exportSave = () => btoa(unescape(encodeURIComponent(JSON.stringify(save))))
+export const exportSave = () => (fresh(), btoa(unescape(encodeURIComponent(JSON.stringify(save)))))
 export const importSave = (t: string) => { const o = JSON.parse(decodeURIComponent(escape(atob(t.trim())))); if (o?.v !== 1 || typeof o.fire !== 'number') throw new Error('bad'); put(merge(o)) }
 
 // ---------- 长明灯：连续天数 ----------
@@ -116,6 +128,7 @@ export function streak(s: Save) {
 const GAP = [0, 1, 3, 7, 16, 35]
 const DAY = 864e5
 export function seeCard(key: string, right: boolean) {
+  fresh()
   const c = save.cards[key] ?? { box: 0, due: 0 }
   const box = right ? Math.min(5, c.box + 1) : 0
   put(touch({ ...save, cards: { ...save.cards, [key]: { box, due: Date.now() + (right ? GAP[box] * DAY - DAY / 4 : 6e5) } } }))

@@ -18,7 +18,7 @@ pnpm build      # 产物在 dist/，任何静态服务器都能放
 - `src/games/`：十八场对局
 - `src/labs/`：十四个推演实验
 - `src/lessons/`：讲解、考题、术语
-- `src/store.ts`：火候、等级、影人、匾额、脸谱、温戏。只存在浏览器的 localStorage（键 `duiying.v1`）
+- `src/store.ts`：火候、等级、影人、匾额、脸谱、温戏、视频看到哪。只存在浏览器的 localStorage（键 `duiying.v1`）
 - `video/`：视频流水线
 
 ## 改视频
@@ -41,7 +41,8 @@ pnpm build      # 产物在 dist/，任何静态服务器都能放
 先 `pnpm dev`，再跑下面这些。要查线上，在前面加 `BASE=https://kadaliao.github.io/learn-game-theory/`。
 
 - `node video/bot.ts d pd nash …` 自动打完对局（`m` 是手机尺寸）
-- `node video/e2e.ts labs|quiz|drill|player` 走查实验、考题、练功房、播放器
+- `node video/e2e.ts labs|quiz|drill|player` 走查实验、考题、练功房、播放器；`tabs` 两个标签页同时玩，`resume` 视频续看
+- `node video/edge.ts` 旧存档升级、进度串搬家、浏览器不让存
 - `node video/sweep.ts` 全站每页在三种宽度下有没有溢出、报错、太小的字
 - `node video/seek.ts evo auction` 量点唱词跳转要等多久
 
