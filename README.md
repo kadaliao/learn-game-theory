@@ -6,7 +6,7 @@
 
 ```
 pnpm install
-gh release download films -D public/videos -p '*.mp4'   # 十八段视频，约 209 MB，不下也能跑，只是没有影戏看
+gh release download films -D public/videos -p '*.mp4'   # 十八段视频，约 270 MB，不下也能跑，只是没有影戏看
 pnpm dev        # http://localhost:5188
 pnpm build      # 产物在 dist/，任何静态服务器都能放
 ```
@@ -42,6 +42,8 @@ pnpm build      # 产物在 dist/，任何静态服务器都能放
 
 - `node video/bot.ts d pd nash …` 自动打完对局（`m` 是手机尺寸）
 - `node video/e2e.ts labs|quiz|drill|player` 走查实验、考题、练功房、播放器
+- `node video/sweep.ts` 全站每页在三种宽度下有没有溢出、报错、太小的字
+- `node video/seek.ts evo auction` 量点唱词跳转要等多久
 
 ## 字体
 
